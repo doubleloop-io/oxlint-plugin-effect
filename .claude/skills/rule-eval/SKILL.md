@@ -10,7 +10,7 @@ description: Measure how agents fix the report of a dl-effect rule. Adds a case 
 ## 1. Write the case
 
 - **Rule**: a file in `src/rules/`. `anti-slop-*` rules are out of scope.
-- **Section**: add `## <case-name>` (kebab-case) to `evals/<rule>.md`, creating the file if needed, with exactly one `ts` block, then a `Good:` line and a `Bad:` line.
+- **Section**: add `## <case-name>` (kebab-case) to `evals/<rule>.md`, creating the file if needed (a new file also adds its rule to "Tested on coding agents" in `docs/user-guide/README.md`), with exactly one `ts` block, then a `Good:` line and a `Bad:` line.
 - **Case name**: the situation that sets this case apart from the rule's other cases, such as `conditional-branch` for a `yield*` inside a branch. Not the rule restated nor the fix: every case of `no-effect-promise` lifts a rejecting promise.
 - **Good and Bad** come from whoever asks for the case: what a right fix and a wrong fix look like. When they are not given, ask; do not invent them from the rule's doc. To ask, list the shapes agents are likely to produce, each as the complete fixed code of the case, checked with `--fake-agent` when unsure it compiles, with a proposed category and its reason, and let the person decide one shape at a time.
 - **Write Good and Bad as properties, not code**: Good says what makes a fix right; Bad lists the wrong shapes, each with its reason in a few words. Name the case's identifiers only where a shape cannot be told otherwise, and add no preferences ("preferably X; also accepted Y"): the judge puts every right fix in `good`, so a preference never shows in the counts.
