@@ -5,7 +5,7 @@ description: Measure how agents fix the report of a dl-effect rule. Adds a case 
 
 # Rule eval
 
-`pnpm eval` runs Claude agents on the cases of `evals/<rule>.md` in containers and reports how they fixed each one. `CONTRIBUTING.md`, section "Agent evals", describes the tool; read it first.
+`pnpm eval` runs Claude agents on the cases of `evals/<rule>.md` in containers and reports how they fixed each one. `docs/agent-evals.md` describes the eval files and the tool; read it first.
 
 ## 1. Write the case
 
