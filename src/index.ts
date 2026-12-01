@@ -7,8 +7,10 @@ import { allErrorsHandledAtBoundaryRule } from "./rules/all-errors-handled-at-bo
 import { antiSlopNoManualEffectErrorTagRule } from "./rules/anti-slop-no-manual-effect-error-tag.ts"
 import { antiSlopNoServiceConstructorImportsRule } from "./rules/anti-slop-no-service-constructor-imports.ts"
 import { antiSlopPreferEffectMatchRule } from "./rules/anti-slop-prefer-effect-match.ts"
+import { effectFnNameMatchesBindingRule } from "./rules/effect-fn-name-matches-binding.ts"
 import { exportedSchemaIdentifierRule } from "./rules/exported-schema-identifier.ts"
 import { noAsymmetricMatchHandlersRule } from "./rules/no-asymmetric-match-handlers.ts"
+import { noEagerAcquireRule } from "./rules/no-eager-acquire.ts"
 import { noEffectPromiseRule } from "./rules/no-effect-promise.ts"
 import { noEffectReturnTypeRule } from "./rules/no-effect-return-type.ts"
 import { noInlineSchemaCodecRule } from "./rules/no-inline-schema-codec.ts"
@@ -18,20 +20,21 @@ import { noManualDiscriminantConstructionRule } from "./rules/no-manual-discrimi
 import { noNestedMatchRule } from "./rules/no-nested-match.ts"
 import { noParameterlessCatchAllRule } from "./rules/no-parameterless-catch-all.ts"
 import { noProvideOnDefinitionRule } from "./rules/no-provide-on-definition.ts"
+import { noSchemaAnyRule } from "./rules/no-schema-any.ts"
 import { noThrowOrPrimitiveFailureRule } from "./rules/no-throw-or-primitive-failure.ts"
 import { noTransportTypesInGeneratorRule } from "./rules/no-transport-types-in-generator.ts"
+import { noUnboundedRetryRule } from "./rules/no-unbounded-retry.ts"
 import { noYieldedMatchRule } from "./rules/no-yielded-match.ts"
-import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts"
 import { preferEffectVitestRule } from "./rules/prefer-effect-vitest.ts"
+import { preserveThrownCauseRule } from "./rules/preserve-thrown-cause.ts"
 import { provideNamedLayerRule } from "./rules/provide-named-layer.ts"
 import { redactedSecretNamesRule } from "./rules/redacted-secret-names.ts"
+import { requireAbortSignalRule } from "./rules/require-abort-signal.ts"
 import { runOnlyInRunnerRule } from "./rules/run-only-in-runner.ts"
 import { serviceBuiltWithOfRule } from "./rules/service-built-with-of.ts"
-import { serviceKeyMatchesNameRule } from "./rules/service-key-matches-name.ts"
 import { servicePortShapeOnlyRule } from "./rules/service-port-shape-only.ts"
 import { singleStylePerFunctionRule } from "./rules/single-style-per-function.ts"
 import { splitSuccessPathFromErrorHandlingRule } from "./rules/split-success-path-from-error-handling.ts"
-import { tryObjectFormRule } from "./rules/try-object-form.ts"
 import { untracedRecursionRule } from "./rules/untraced-recursion.ts"
 
 export { defaultEntryFiles } from "./shared/entry-files.ts"
@@ -52,9 +55,11 @@ const dlEffectPlugin = eslintCompatPlugin({
         "adapter-import-boundary": adapterImportBoundaryRule,
         "all-errors-handled-at-boundary": allErrorsHandledAtBoundaryRule,
         "split-success-path-from-error-handling": splitSuccessPathFromErrorHandlingRule,
+        "effect-fn-name-matches-binding": effectFnNameMatchesBindingRule,
         "exported-schema-identifier": exportedSchemaIdentifierRule,
         "no-asymmetric-match-handlers": noAsymmetricMatchHandlersRule,
         "no-throw-or-primitive-failure": noThrowOrPrimitiveFailureRule,
+        "no-eager-acquire": noEagerAcquireRule,
         "no-effect-promise": noEffectPromiseRule,
         "no-effect-return-type": noEffectReturnTypeRule,
         "no-inline-schema-codec": noInlineSchemaCodecRule,
@@ -64,18 +69,19 @@ const dlEffectPlugin = eslintCompatPlugin({
         "no-nested-match": noNestedMatchRule,
         "no-parameterless-catch-all": noParameterlessCatchAllRule,
         "no-provide-on-definition": noProvideOnDefinitionRule,
+        "no-schema-any": noSchemaAnyRule,
         "no-transport-types-in-generator": noTransportTypesInGeneratorRule,
+        "no-unbounded-retry": noUnboundedRetryRule,
         "no-yielded-match": noYieldedMatchRule,
-        "prefer-effect-fn": preferEffectFnRule,
         "prefer-effect-vitest": preferEffectVitestRule,
+        "preserve-thrown-cause": preserveThrownCauseRule,
         "provide-named-layer": provideNamedLayerRule,
         "redacted-secret-names": redactedSecretNamesRule,
+        "require-abort-signal": requireAbortSignalRule,
         "run-only-in-runner": runOnlyInRunnerRule,
         "service-built-with-of": serviceBuiltWithOfRule,
-        "service-key-matches-name": serviceKeyMatchesNameRule,
         "service-port-shape-only": servicePortShapeOnlyRule,
         "single-style-per-function": singleStylePerFunctionRule,
-        "try-object-form": tryObjectFormRule,
         "untraced-recursion": untracedRecursionRule,
     },
 })

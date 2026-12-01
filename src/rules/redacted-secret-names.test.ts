@@ -27,6 +27,17 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
                 code: "const Session = Schema.Struct({ password: Schema.String })",
                 options: [{ secretFields: ["pin"] }],
             },
+            // Public keys are meant to be seen; `_URI` alone is not a connection string.
+            'const key = Config.string("RSA_PUBLIC_KEY")',
+            'const key = Config.String("NEXT_PUBLIC_MAPS_KEY")',
+            'const key = Config.string("STRIPE_PUBLISHABLE_KEY")',
+            'const redirect = Config.string("OAUTH_REDIRECT_URI")',
+            'const url = Config.redacted("DATABASE_URL")',
+            // A `secretConfigNames` entry matches the whole name or its end after `_`.
+            {
+                code: 'const compat = Config.string("COMPAT_MODE")',
+                options: [{ secretConfigNames: ["PAT"] }],
+            },
         ],
         invalid: [
             {
@@ -72,6 +83,79 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
                 errors: [
                     { messageId: "fieldNotRedacted", data: { name: "password" } },
                     { messageId: "fieldNotRedacted", data: { name: "apiKey" } },
+                ],
+            },
+            {
+                code: 'const url = Config.string("DATABASE_URL")',
+                errors: [
+                    {
+                        messageId: "notRedacted",
+                        data: { name: "DATABASE_URL" },
+                        suggestions: [
+                            {
+                                messageId: "readRedacted",
+                                data: {
+                                    version: "v3",
+                                    text: 'Config.redacted(Config.string("DATABASE_URL"))',
+                                },
+                                output: 'const url = Config.redacted(Config.string("DATABASE_URL"))',
+                            },
+                        ],
+                    },
+                ],
+            },
+            {
+                code: 'const dsn = Config.nonEmptyString("SENTRY_DSN")',
+                errors: [
+                    {
+                        messageId: "notRedacted",
+                        data: { name: "SENTRY_DSN" },
+                        suggestions: [
+                            {
+                                messageId: "readRedacted",
+                                data: {
+                                    version: "v3",
+                                    text: 'Config.redacted(Config.nonEmptyString("SENTRY_DSN"))',
+                                },
+                                output: 'const dsn = Config.redacted(Config.nonEmptyString("SENTRY_DSN"))',
+                            },
+                        ],
+                    },
+                ],
+            },
+            {
+                code: 'const mongo = Config.String("MONGO_CONNECTION_STRING")',
+                errors: [
+                    {
+                        messageId: "notRedacted",
+                        data: { name: "MONGO_CONNECTION_STRING" },
+                        suggestions: [
+                            {
+                                messageId: "readRedacted",
+                                data: {
+                                    version: "v4",
+                                    text: 'Config.Redacted("MONGO_CONNECTION_STRING")',
+                                },
+                                output: 'const mongo = Config.Redacted("MONGO_CONNECTION_STRING")',
+                            },
+                        ],
+                    },
+                ],
+            },
+            {
+                // Effect 4 has no redacted form of `NonEmptyString` taking a name: no suggestion.
+                code: 'const token = Config.NonEmptyString("API_TOKEN")',
+                errors: [
+                    { messageId: "notRedacted", data: { name: "API_TOKEN" }, suggestions: [] },
+                ],
+            },
+            {
+                // `secretConfigNames` adds to the default names.
+                code: 'const pat = Config.String("GITLAB_PAT"); const key = Config.String("API_KEY")',
+                options: [{ secretConfigNames: ["PAT"] }],
+                errors: [
+                    { messageId: "notRedacted", data: { name: "GITLAB_PAT" } },
+                    { messageId: "notRedacted", data: { name: "API_KEY" } },
                 ],
             },
             {

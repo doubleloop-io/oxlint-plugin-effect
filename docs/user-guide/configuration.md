@@ -29,7 +29,7 @@ To pick rules without the preset, load the plugin by package name and list the r
     "jsPlugins": ["@doubleloop-io/oxlint-plugin-effect"],
     "rules": {
         "dl-effect/no-effect-promise": "error",
-        "dl-effect/try-object-form": "error"
+        "dl-effect/no-parameterless-catch-all": "error"
     }
 }
 ```

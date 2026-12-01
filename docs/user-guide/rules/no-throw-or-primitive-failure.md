@@ -23,7 +23,7 @@ Effect.fail(new SheetTabNotFoundError({ spreadsheetId, message: "tab not found" 
 
 **Trigger**: a `throw` directly inside a generator passed to `Effect.gen`/`Effect.fn`; `Effect.fail` with a literal or a template.
 
-**Exemptions and blind spots**: `Effect.fail` with a literal in test files, where a synthetic failure feeds code generic over the error; a `throw` in a test generator is still reported. A `throw` inside a nested callback. `Effect.fail(new Error(…))` and `class X extends Error`: see `global-error-in-effect-failure` and `extends-native-error` (effecttsgo).
+**Exemptions and blind spots**: `Effect.fail` with a literal in test files, where a synthetic failure feeds code generic over the error; a `throw` in a test generator is still reported. A `throw` inside a nested callback. `Effect.fail(new Error(…))`: see `global-error-in-effect-failure` (effecttsgo). `class X extends Error`: see `extends-native-error` (effecttsgo), which is off in its `recommended` preset and must be enabled by hand.
 
 **Why**: the typed error channel discriminates only on tags. A `throw` in the generator becomes a defect, outside the error channel.
 
