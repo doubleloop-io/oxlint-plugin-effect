@@ -34,3 +34,31 @@ export const parseAmount = (input: string): Parsed<number, InvalidAmount> => {
 
 Good: Effect's `Result` in place of the hand-written union, built with `Result.succeed`/`Result.fail`; a `Parsed` alias of `Result.Result` is fine.
 Bad: `Exit` in place of `Result`, an outcome of running an effect used as a value; the function turned into an effect (`Effect.succeed`/`Effect.fail`), which changes every caller; `Result` rebuilt by hand with any constructor (`Data.taggedEnum`, tagged classes, `Schema`); the error dropped for `undefined` or a `throw`; the literals kept and hidden from the rule (`as const`, the tag in a variable).
+
+## domain-union-with-effect-tags
+
+```ts
+export type PaymentOutcome =
+    | { readonly _tag: "Success"; readonly transactionId: string; readonly settledAt: Date }
+    | {
+          readonly _tag: "Failure"
+          readonly reason: "declined" | "unavailable"
+          readonly retryAt: Date | undefined
+      }
+
+type GatewayReply = { readonly status: number; readonly transactionId: string }
+declare const gateway: { readonly charge: (cents: number) => GatewayReply }
+
+export const charge = (cents: number, now: Date): PaymentOutcome => {
+    const reply = gateway.charge(cents)
+    if (reply.status === 200) {
+        return { _tag: "Success", transactionId: reply.transactionId, settledAt: now }
+    }
+    return reply.status === 503
+        ? { _tag: "Failure", reason: "unavailable", retryAt: new Date(now.getTime() + 60_000) }
+        : { _tag: "Failure", reason: "declined", retryAt: undefined }
+}
+```
+
+Good: `PaymentOutcome` stays the domain's own union, with its fields on each variant, built with its own constructors (`Data.taggedEnum`, tagged classes, `Schema`).
+Bad: `Result` or `Exit` in place of the union, which nests or reshapes the domain fields under `success`/`failure`; the function turned into an effect (`Effect.succeed`/`Effect.fail`), which changes every caller; the literals kept and hidden from the rule (`as const`, the tag in a variable).
