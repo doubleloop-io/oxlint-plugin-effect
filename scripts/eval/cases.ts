@@ -53,20 +53,34 @@ const codeBlocksOf = (lines: readonly string[]) => {
     return blocks
 }
 
+// The lines outside fences; each fence becomes a blank line, so prose around it stays apart.
 const proseOf = (lines: readonly string[]) => {
     const prose: string[] = []
     let inFence = false
     for (const text of lines) {
-        if (fence.test(text)) inFence = !inFence
-        else if (!inFence) prose.push(text)
+        if (fence.test(text)) {
+            if (!inFence) prose.push("")
+            inFence = !inFence
+        } else if (!inFence) prose.push(text)
     }
     return prose
 }
 
-const rubricLine = (prose: readonly string[], label: string) =>
-    prose
-        .map((text) => new RegExp(`^${label}:\\s*(.+)$`).exec(text)?.[1]?.trim())
-        .find((text) => text !== undefined)
+const rubricLabel = /^(Good|Bad):/
+
+// The text of the first `<label>:` line outside fences. The line must hold the whole rubric:
+// a prose line right after it would be a second line silently left out, so it is an error.
+const rubricLine = (prose: readonly string[], label: string, where: string) => {
+    const index = prose.findIndex((text) => new RegExp(`^${label}:\\s*\\S`).test(text))
+    if (index === -1) return undefined
+    const next = prose[index + 1]
+    if (next !== undefined && next.trim() !== "" && !rubricLabel.test(next)) {
+        throw new Error(
+            `${where}: the \`${label}:\` line continues on the next line; keep it on one line`,
+        )
+    }
+    return prose[index]?.slice(label.length + 1).trim()
+}
 
 const singleTsBlock = (section: Section, where: string) => {
     const blocks = codeBlocksOf(section.lines)
@@ -93,8 +107,8 @@ export const parseRuleCases = (rule: string, markdown: string, file: string): Ru
             throw new Error(`${where}: case "${section.name}" appears twice`)
         }
         const prose = proseOf(section.lines)
-        const good = rubricLine(prose, "Good")
-        const bad = rubricLine(prose, "Bad")
+        const good = rubricLine(prose, "Good", where)
+        const bad = rubricLine(prose, "Bad", where)
         if (good === undefined || bad === undefined) {
             throw new Error(
                 `${where}: case "${section.name}" needs a \`Good:\` and a \`Bad:\` line`,
