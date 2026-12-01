@@ -22,6 +22,7 @@ It complements the type-aware rules of [`@effect/tsgo`](alongside-effect-tsgo.md
 
 - [Rules overview](rules.md): every rule, grouped by topic.
 - [Common limits](common-limits.md): the limits every rule shares.
+- [Agent evals](agent-evals.md): how the messages are measured on coding agents, and on which rules.
 
 ## More from doubleloop
 
