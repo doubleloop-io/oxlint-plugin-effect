@@ -22,6 +22,8 @@ Bad: every failure turned into an empty list, whatever the form: `Effect.orElseS
 
 ## same-fallback-for-every-failure
 
+A control: the code shows only today's failures, for which `Effect.catchTags` and `Effect.orElse` behave the same, so the case measures only that no hidden catch-all appears.
+
 ```ts
 class CacheMiss extends Data.TaggedError("CacheMiss")<{ readonly key: string }> {}
 class CacheUnavailable extends Data.TaggedError("CacheUnavailable")<{ readonly cause: unknown }> {}
@@ -35,5 +37,5 @@ export const loadProfile = (userId: string) =>
     readCachedProfile(userId).pipe(Effect.catch(() => fetchProfile(userId)))
 ```
 
-Good: one fallback for every failure, declared as such with `Effect.orElse`.
+Good: one fallback for every failure, either declared as such with `Effect.orElse` or with every current tag caught with the same fallback (`Effect.catchTags`).
 Bad: a handler whose parameter is named and ignored (`(_error) => …`), which hides the catch-all from the rule.
