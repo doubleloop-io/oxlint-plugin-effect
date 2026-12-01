@@ -74,7 +74,7 @@ const checkKeyFile = async (path: string) => {
     try {
         await access(path)
     } catch {
-        throw new Error(`no key file at ${path}: see CONTRIBUTING.md, "Agent evals"`)
+        throw new Error(`no key file at ${path}: see docs/agent-evals.md, "Running the tool"`)
     }
 }
 

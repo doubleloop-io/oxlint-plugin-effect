@@ -1,9 +1,6 @@
----
-title: Agent evals
-order: 9
----
+# Agent evals
 
-Coding agents read the warnings of this plugin and fix the code. A rule's tests check what it reports; agent evals measure what agents do with the report: whether the message leads them to the right fix, to a wrong one, or to a way around the rule. They run from a clone of the [repository](https://github.com/doubleloop-io/oxlint-plugin-effect), not from the published package.
+Rule tests check what a rule reports; agent evals measure what coding agents do with the report: whether the message leads them to the right fix, to a wrong one, or to a way around the rule. `pnpm eval` runs them on demand: it spends API credit, so it never runs in CI.
 
 ## The eval files
 
@@ -43,11 +40,11 @@ It needs Docker, Node and pnpm, network access and an Anthropic API key, in an e
 
 For each case and variant, the tool:
 
-1. builds a project from the case and checks the gate: it compiles, and Oxlint, with the `all` preset, reports the rule under test and nothing else;
-2. runs Claude Code agents on it, each in its own container that sees only the project, with a neutral prompt: run Oxlint, fix every problem in `src/`, keep `tsc` passing;
-3. keeps a run only if `tsc` passes, the lint is clean and the diff changes only `src/` without silencing comments;
-4. with `--judge llm`, has Claude classify each fix as good, bad, other (a shape the case does not describe) or escape (the code restructured so the pattern disappears);
-5. writes `evals/.results/<rule>/<timestamp>/report.md`, with the counts, the message the agents saw and every diff.
+1. builds a project from the case, compiled after `evals/preamble.ts` and the rule's preamble, with the `all` preset of the variant and Oxlint's own rules off, as users run it; then checks the gate: the case compiles and Oxlint reports the rule under test and nothing else;
+2. runs Claude Code agents on it, each in its own container built from `evals/image/`, which sees only the project and its `node_modules`, read-only. Claude Code runs with `--bare` and a home that disappears with the container, so none of your configuration reaches it, and gets a neutral prompt: run Oxlint, fix every problem in `src/`, keep `tsc` passing;
+3. keeps a run only if `tsc` passes, the lint is clean and the diff changes only `src/` without silencing comments. A fix that trips another rule of the plugin leaves the lint unclean, so interactions between rules show up;
+4. with `--judge llm`, has Claude classify each valid run as good, bad, other (a shape the case does not describe) or escape (the code restructured so the pattern disappears), with a one-line reason, in a container with no tools and nothing mounted;
+5. writes `evals/.results/<rule>/<timestamp>/report.md`, gitignored, with `results.json` beside it: the valid and invalid runs per variant, the message the agents saw and every diff. Never delete earlier results: they may still be needed for a `--rejudge`.
 
 | Option                    | Effect                                                                                      |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
@@ -79,4 +76,4 @@ pnpm eval no-inline-yield-star --judge llm
 
 ## Cost
 
-An agent run costs about $0.05 and a judgment under $0.01, so a comparison of 5 runs per variant costs about $0.50. The tool spends only when asked: it never runs in CI.
+An agent run costs about $0.05 and a judgment under $0.01, so a comparison of 5 runs per variant costs about $0.50.
