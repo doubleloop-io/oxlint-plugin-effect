@@ -253,6 +253,32 @@ describe("parseRuleCases", () => {
         )
     })
 
+    test("a case with two Good: lines throws instead of keeping the first", () => {
+        const markdown = caseSection("a-case", [
+            ts("const a = 1"),
+            "",
+            "Good: a good fix.",
+            "Bad: a bad fix.",
+            "",
+            "Good: another good fix.",
+        ])
+
+        assert.throws(() => parse(markdown), /the case has 2 `Good:` lines; keep one/)
+    })
+
+    test("a case with two Bad: lines throws instead of keeping the first", () => {
+        const markdown = caseSection("a-case", [
+            ts("const a = 1"),
+            "",
+            "Bad: a bad fix.",
+            "",
+            "Good: a good fix.",
+            "Bad: another bad fix.",
+        ])
+
+        assert.throws(() => parse(markdown), /the case has 2 `Bad:` lines; keep one/)
+    })
+
     test("prose after a blank line or a code block is not a continuation of Good:", () => {
         const markdown = caseSection("a-case", [
             "Good: a good fix.",

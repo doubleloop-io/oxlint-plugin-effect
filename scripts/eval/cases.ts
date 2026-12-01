@@ -68,9 +68,13 @@ const proseOf = (lines: readonly string[]) => {
 
 const rubricLabel = /^(Good|Bad):/
 
-// The text of the first `<label>:` line outside fences. The line must hold the whole rubric:
-// a prose line right after it would be a second line silently left out, so it is an error.
+// The text of the `<label>:` line outside fences. The line must hold the whole rubric: a second
+// `<label>:` line, or a prose line right after it, would be silently left out, so both are errors.
 const rubricLine = (prose: readonly string[], label: string, where: string) => {
+    const labelled = prose.filter((text) => text.startsWith(`${label}:`))
+    if (labelled.length > 1) {
+        throw new Error(`${where}: the case has ${labelled.length} \`${label}:\` lines; keep one`)
+    }
     const index = prose.findIndex((text) => new RegExp(`^${label}:\\s*\\S`).test(text))
     if (index === -1) return undefined
     const next = prose[index + 1]
