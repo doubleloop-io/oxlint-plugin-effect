@@ -4,7 +4,7 @@ Rule tests check what a rule reports; agent evals measure what coding agents do 
 
 ## The eval files
 
-The cases of a rule are in `evals/<rule>.md`, one file per rule. Each case is a section:
+The cases of a rule are in `evals/<rule>.md`, one file per rule. A new file adds its rule to "Tested on coding agents" in `docs/user-guide/README.md`, the list of covered rules users see; a test fails until it does. Each case is a section:
 
 ````md
 ## conditional-branch
