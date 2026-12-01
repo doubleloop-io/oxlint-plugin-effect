@@ -3,35 +3,80 @@ title: Agent evals
 order: 9
 ---
 
-Coding agents read the warnings of this plugin and fix the code. A rule's tests check what it reports; agent evals measure what agents do with the report: whether the message leads them to the right fix, to a wrong one, or to a way around the rule.
+Coding agents read the warnings of this plugin and fix the code. A rule's tests check what it reports; agent evals measure what agents do with the report: whether the message leads them to the right fix, to a wrong one, or to a way around the rule. They run from a clone of the [repository](https://github.com/doubleloop-io/oxlint-plugin-effect), not from the published package.
 
-## What a measurement is
+## The eval files
 
-- **A case**: a small TypeScript project with the pattern a rule reports, and a description of what a right fix (Good) and a wrong fix (Bad) look like. The cases of a rule are in [`evals/<rule>.md`](https://github.com/doubleloop-io/oxlint-plugin-effect/tree/main/evals) in the repository.
-- **The runs**: Claude Code agents fix the case, each in its own container, with a neutral prompt: run Oxlint, fix every problem, keep `tsc` passing. The prompt names neither the rule nor the fix: what they know of it comes from the message. A run counts only if `tsc` passes and the lint is clean with the `all` preset, so a fix that trips another rule of the plugin does not count.
-- **The verdict**: each fix is classified as good, bad, other (a shape the case does not describe) or escape (the code restructured so the pattern disappears without being fixed). An LLM judge proposes the category, a maintainer reads the diffs.
-- **Good enough**: a message is kept when at least 4 runs out of 5 are good and none is bad.
-- **Control cases**: some cases check that a message does not push agents too far, such as replacing a union of your own with Effect's `Result` because its tags look like `Result`'s.
+The cases of a rule are in `evals/<rule>.md`, one file per rule. Each case is a section:
 
-## What it changed
+````md
+## conditional-branch
 
-When the agents fixed a case the wrong way, the message was reworded and measured again against the old one. These messages come out of such a measurement:
+```ts
+export const program = Effect.gen(function* () {
+    // the code the rule reports
+})
+```
 
-- [`no-inline-yield-star`](rules/no-inline-yield-star.md): its own hint for a `yield*` on the right of `&&`, `||` or `??`, keeping the operator in the expression rather than moving it into `Effect.flatMap`.
-- [`no-effect-return-type`](rules/no-effect-return-type.md): `satisfies` for keeping a returned value checked against a named type.
-- [`no-manual-discriminant-construction`](rules/no-manual-discriminant-construction.md): for a literal with the `_tag` of `Result`, `Either` or `Option`, the constructors of Effect's own type.
-- [`no-parameterless-catch-all`](rules/no-parameterless-catch-all.md): decide per failure of the error type, catching by tag only the failures the fallback is meant for.
+Good: what a right fix looks like.
+Bad: the wrong fixes, each with its reason in a few words.
+````
 
-## Rules with cases
+- **The name**: `## <case-name>`, in kebab-case: the situation that sets this case apart from the rule's other cases.
+- **The code**: exactly one `ts` block. It must compile, and Oxlint must report the rule under test on it and nothing else. It must face the pattern, with no trivial way around it, such as an early return or a branch that can be deleted.
+- **Good and Bad**: one line each, describing the fixes as properties, not as code. The judge reads them to classify each fix.
+- **Declarations**: `evals/preamble.ts` imports the common `effect` modules for every case. Types shared by the cases of a rule go in an optional `## preamble` section with one `ts` block; anything a single case needs is a `declare const` in the case. Neither may hint at the fix.
 
-[`no-effect-promise`](rules/no-effect-promise.md), [`no-effect-return-type`](rules/no-effect-return-type.md), [`no-inline-yield-star`](rules/no-inline-yield-star.md), [`no-manual-discriminant-construction`](rules/no-manual-discriminant-construction.md), [`no-nested-match`](rules/no-nested-match.md), [`no-parameterless-catch-all`](rules/no-parameterless-catch-all.md), [`no-provide-on-definition`](rules/no-provide-on-definition.md), [`no-yielded-match`](rules/no-yielded-match.md), [`prefer-effect-fn`](rules/prefer-effect-fn.md), [`service-built-with-of`](rules/service-built-with-of.md), [`split-success-path-from-error-handling`](rules/split-success-path-from-error-handling.md).
+A malformed file stops the tool with the line of the problem: a missing or duplicated `Good:` or `Bad:`, one written over two lines, a section without exactly one `ts` block, a name that is not kebab-case, a duplicated case.
 
-## Limits
+## Writing a case with Claude Code
 
-- **A sample, not a guarantee**: 5 runs per case, with one agent model, Claude Sonnet. Other agents and models may fix the same report differently.
-- **Some rules only**: the rules without cases have messages that were never measured on agents.
-- **The cases are small**: one file, with the declarations it needs. In a real codebase an agent also sees the code around the report, which may lead it elsewhere.
+The repository has a Claude Code skill, `rule-eval`: ask Claude to eval a case for a rule, or type `/rule-eval`. It writes the case, checks it with the free gate, asks for the go-ahead before spending, runs the eval and summarizes the report. Good and Bad come from you: when they are not given, it proposes the fixes agents are likely to write, each as complete code, and lets you decide one at a time.
 
-## Running them
+## Running the tool
 
-The tool is `pnpm eval`, for maintainers: it spends API credit, so it runs on demand, never in CI. How to write a case and run it: [Agent evals](https://github.com/doubleloop-io/oxlint-plugin-effect/blob/main/CONTRIBUTING.md#agent-evals) in `CONTRIBUTING.md`.
+```sh
+pnpm eval <rule> [case] [options]
+```
+
+It needs Docker, Node and pnpm, network access and an Anthropic API key, in an env file with `ANTHROPIC_API_KEY=...`, by default `~/.config/oxlint-plugin-effect/eval.env`, readable only by you (`chmod 600`). Docker reads the key; keep it out of the repository and of your shell profile, so coding agents do not see it. The first run builds the image.
+
+For each case and variant, the tool:
+
+1. builds a project from the case and checks the gate: it compiles, and Oxlint, with the `all` preset, reports the rule under test and nothing else;
+2. runs Claude Code agents on it, each in its own container that sees only the project, with a neutral prompt: run Oxlint, fix every problem in `src/`, keep `tsc` passing;
+3. keeps a run only if `tsc` passes, the lint is clean and the diff changes only `src/` without silencing comments;
+4. with `--judge llm`, has Claude classify each fix as good, bad, other (a shape the case does not describe) or escape (the code restructured so the pattern disappears);
+5. writes `evals/.results/<rule>/<timestamp>/report.md`, with the counts, the message the agents saw and every diff.
+
+| Option                    | Effect                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `--base <ref>`            | The baseline commit, `origin/main` by default. The other variant is the working tree.       |
+| `--baseline-only`         | Runs only the baseline, when the message is the same in both variants.                      |
+| `--runs <n>`              | Agents per case and variant, 5 by default.                                                  |
+| `--model <model>`         | The agents' model, `sonnet` by default.                                                     |
+| `--judge llm`             | Classifies the runs with Claude; without it, the report leaves them to you.                 |
+| `--rejudge <results-dir>` | Judges earlier runs again, without running agents: after changing a case's Good or Bad.     |
+| `--fake-agent <command>`  | Runs a shell command instead of Claude: with `true`, it checks the gate of a case for free. |
+
+`pnpm eval --help` lists the others.
+
+```sh
+# check a new case for free
+pnpm eval no-inline-yield-star conditional-branch --baseline-only --runs 1 --fake-agent true
+
+# compare the message of the working tree with the one on origin/main
+pnpm eval no-inline-yield-star --judge llm
+```
+
+## Reading the report
+
+- **Read every other and escape**, and spot-check good and bad: the judge can be wrong.
+- **An other that is right or wrong for good**: add it to the case's `Good:` or `Bad:` line and run `--rejudge`.
+- **An escape**: rewrite the case so the pattern cannot be avoided.
+- **A message that leads to bad**: reword it in `src/rules/<rule>.ts` and compare it with the old one.
+- **Good enough**: at least 4 good runs out of 5 and no bad; when the counts sit at the edge, run 10.
+
+## Cost
+
+An agent run costs about $0.05 and a judgment under $0.01, so a comparison of 5 runs per variant costs about $0.50. The tool spends only when asked: it never runs in CI.

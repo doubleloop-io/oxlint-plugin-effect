@@ -6,7 +6,7 @@ The rules are written and tested against Effect 4. Where an Effect 3 API has the
 
 It complements the type-aware rules of [`@effect/tsgo`](https://doubleloop-io.github.io/oxlint-plugin-effect/alongside-effect-tsgo/): it does not need them, and it checks what they do not.
 
-The messages are written for coding agents as much as for people, and some are measured on them: agents fix a case with the warning alone, and a message that leads them to a wrong fix is reworded. [Agent evals](https://doubleloop-io.github.io/oxlint-plugin-effect/agent-evals/) explains the measurement and lists the rules it covers.
+The repository includes a tool that measures what coding agents do with a rule's message, on cases written for each rule: [Agent evals](https://doubleloop-io.github.io/oxlint-plugin-effect/agent-evals/).
 
 ## Installation
 
@@ -50,7 +50,7 @@ The guide is on the [website](https://doubleloop-io.github.io/oxlint-plugin-effe
 - [Rules overview](https://doubleloop-io.github.io/oxlint-plugin-effect/rules-overview/): every rule, grouped by topic.
 - [Versioning](https://doubleloop-io.github.io/oxlint-plugin-effect/versioning/): what a release may change.
 - [Troubleshooting](https://doubleloop-io.github.io/oxlint-plugin-effect/troubleshooting/): the problems most often hit when adopting the plugin.
-- [Agent evals](https://doubleloop-io.github.io/oxlint-plugin-effect/agent-evals/): how the messages are measured on coding agents, and on which rules.
+- [Agent evals](https://doubleloop-io.github.io/oxlint-plugin-effect/agent-evals/): the eval files, the tool that runs them and how to read its report.
 
 Coding agents: the same pages ship in the package under `docs/user-guide/`, starting from `docs/user-guide/README.md`.
 
