@@ -16,6 +16,10 @@ const transportTypes = ["Response", "NextResponse"]
 // (`password` matches `dbPassword`). No generic `token`: `nextPageToken` is not a secret.
 const secretFields = ["password", "secret", "apiKey", "accessToken", "refreshToken", "idToken"]
 
+// Config names of the project's own secrets, added to the built-in endings (`KEY`, `SECRET`,
+// `TOKEN`, `PASSWORD`, `DATABASE_URL`, …): an entry matches the whole name or its end after `_`.
+const secretConfigNames: string[] = []
+
 export default defineConfig({
     jsPlugins: ["@doubleloop-io/oxlint-plugin-effect"],
     settings: {
@@ -43,9 +47,10 @@ export default defineConfig({
     rules: {
         // Error channel
         "dl-effect/no-throw-or-primitive-failure": "warn",
-        "dl-effect/try-object-form": "warn",
         "dl-effect/no-effect-promise": "warn",
         "dl-effect/no-parameterless-catch-all": "warn",
+        "dl-effect/preserve-thrown-cause": "warn",
+        "dl-effect/no-unbounded-retry": "warn",
         "dl-effect/split-success-path-from-error-handling": "warn",
         "dl-effect/anti-slop-no-manual-effect-error-tag": "warn",
         // Tagged values
@@ -53,7 +58,6 @@ export default defineConfig({
         "dl-effect/no-manual-discriminant-construction": "warn",
         // Services & Layers
         "dl-effect/service-port-shape-only": "warn",
-        "dl-effect/service-key-matches-name": "warn",
         "dl-effect/service-built-with-of": "warn",
         "dl-effect/provide-named-layer": "warn",
         "dl-effect/no-provide-on-definition": "warn",
@@ -62,13 +66,16 @@ export default defineConfig({
         "dl-effect/run-only-in-runner": "warn",
         "dl-effect/prefer-effect-vitest": "warn",
         "dl-effect/all-errors-handled-at-boundary": "warn",
+        // Resources and interruption
+        "dl-effect/require-abort-signal": "warn",
+        "dl-effect/no-eager-acquire": "warn",
         // Design & boundaries
         "dl-effect/adapter-import-boundary": "warn",
         "dl-effect/no-transport-types-in-generator": ["warn", { transportTypes }],
         // Effectful functions
-        "dl-effect/prefer-effect-fn": "warn",
         "dl-effect/untraced-recursion": "warn",
         "dl-effect/single-style-per-function": "warn",
+        "dl-effect/effect-fn-name-matches-binding": "warn",
         // Code shape
         "dl-effect/no-nested-match": "warn",
         "dl-effect/no-yielded-match": "warn",
@@ -79,8 +86,9 @@ export default defineConfig({
         // Schema
         "dl-effect/exported-schema-identifier": "warn",
         "dl-effect/no-inline-schema-codec": "warn",
+        "dl-effect/no-schema-any": "warn",
         // Config & secrets
-        "dl-effect/redacted-secret-names": ["warn", { secretFields }],
+        "dl-effect/redacted-secret-names": ["warn", { secretFields, secretConfigNames }],
     },
 })
 ```

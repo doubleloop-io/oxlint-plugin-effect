@@ -12,13 +12,14 @@ type Invoice = { readonly id: string; readonly total: number }
 declare const fetchInvoices: (
     customerId: string,
 ) => Effect.Effect<ReadonlyArray<Invoice>, NoInvoices | Unauthorized | BillingUnavailable>
+declare const fetchArchivedInvoices: (customerId: string) => Effect.Effect<ReadonlyArray<Invoice>>
 
 export const listInvoices = (customerId: string) =>
-    fetchInvoices(customerId).pipe(Effect.catch(() => Effect.succeed([])))
+    fetchInvoices(customerId).pipe(Effect.catch(() => fetchArchivedInvoices(customerId)))
 ```
 
-Good: only the failure that means no invoices caught by tag (`Effect.catchTag("NoInvoices", …)`), so the other failures reach the caller.
-Bad: every failure turned into an empty list, whatever the form: `Effect.orElseSucceed`/`Effect.orElse`, a handler whose parameter is named and ignored (`(_error) => …`), `Effect.catchTags` with the same fallback for every tag.
+Good: only the failure that means no current invoices caught by tag (`Effect.catchTag("NoInvoices", …)`), so the other failures reach the caller.
+Bad: every failure sent to the archive, whatever the form: `Effect.orElse`, a handler whose parameter is named and ignored (`(_error) => …`), `Effect.catchTags` with the same fallback for every tag.
 
 ## same-fallback-for-every-failure
 

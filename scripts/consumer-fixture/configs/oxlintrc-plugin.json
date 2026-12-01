@@ -3,6 +3,6 @@
     "settings": { "dl-effect": { "testFiles": ["**/*.test.*", "**/*.spec.*"] } },
     "rules": {
         "dl-effect/no-effect-promise": "warn",
-        "dl-effect/try-object-form": "warn"
+        "dl-effect/require-abort-signal": "warn"
     }
 }

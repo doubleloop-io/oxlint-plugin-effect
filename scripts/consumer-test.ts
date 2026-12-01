@@ -19,7 +19,7 @@ const configs = [
 
 const expected = [
     "dl-effect(no-effect-promise) src/violations.ts:3",
-    "dl-effect(try-object-form) src/violations.ts:5",
+    "dl-effect(require-abort-signal) src/violations.ts:5",
 ]
 
 const diagnosticsOf = (output: string) =>

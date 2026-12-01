@@ -1,10 +1,22 @@
-import { defineRule, type ESTree } from "@oxlint/plugins"
+import { defineRule, type ESTree, type SourceCode } from "@oxlint/plugins"
 
 import { calleeOf, memberOf } from "../shared/effect-ast.ts"
 import { propertyName } from "../shared/tagged-values.ts"
 
-// A naming heuristic: `_JSON` is here because a service account key travels as inline JSON.
-const secretName = /(KEY|SECRET|TOKEN|PASSWORD|CREDENTIALS?|_JSON)$/
+// A naming heuristic: `_JSON` is here because a service account key travels as inline JSON, and
+// connection strings carry the password. Not `_URI` alone: OAuth's `REDIRECT_URI` is public.
+const secretName =
+    /(KEY|SECRET|TOKEN|PASSWORD|CREDENTIALS?|_JSON|DATABASE_URL|_DSN|CONNECTION_STRING)$/
+
+// `RSA_PUBLIC_KEY`, `NEXT_PUBLIC_MAPS_KEY`, `STRIPE_PUBLISHABLE_KEY`: meant to be seen.
+const publicName = /(^|_)(PUBLIC|PUBLISHABLE)(_|$)/
+
+const isDefaultSecretName = (name: string) => secretName.test(name) && !publicName.test(name)
+
+// An entry of `secretConfigNames` matches the whole name or its end: `PAT` matches `GITLAB_PAT`.
+const matchesSecretConfigName = (name: string, secretConfigNames: ReadonlyArray<string>) =>
+    isDefaultSecretName(name) ||
+    secretConfigNames.some((entry) => name === entry || name.endsWith(`_${entry}`))
 
 // No generic `token`: `nextPageToken` and `tokenType` are not secrets.
 const defaultSecretFields = [
@@ -81,13 +93,29 @@ const matchesSecretField = (name: string, secretFields: ReadonlyArray<string>) =
             name === field || name.endsWith(`${field.charAt(0).toUpperCase()}${field.slice(1)}`),
     )
 
-const configuredSecretFields = (options: ReadonlyArray<unknown>) => {
+const configuredNames = (options: ReadonlyArray<unknown>, key: string) => {
     const [first] = options
-    if (typeof first !== "object" || first === null || !("secretFields" in first)) {
-        return defaultSecretFields
+    if (typeof first !== "object" || first === null || !(key in first)) return undefined
+    const names: unknown = (first as Record<string, unknown>)[key]
+    return Array.isArray(names)
+        ? names.filter((name): name is string => typeof name === "string")
+        : []
+}
+
+// The Config constructors a suggestion can rewrite without changing what is read: Effect 3 wraps
+// the config itself, so `nonEmptyString` keeps its check; Effect 4's `Config.Redacted` takes only
+// a name, so only `Config.String` has a redacted equivalent.
+const redactedRewrite = (node: ESTree.CallExpression, sourceCode: SourceCode) => {
+    const name = calleeOf(node, "Config")
+    if (name === undefined || isRedactedConfig(node.parent)) return undefined
+    if (name === "string" || name === "nonEmptyString") {
+        return { version: "v3", text: `Config.redacted(${sourceCode.getText(node)})` }
     }
-    const names = first.secretFields
-    return Array.isArray(names) ? names.filter((name) => typeof name === "string") : []
+    const [argument] = node.arguments
+    if (name === "String" && node.arguments.length === 1 && argument?.type === "Literal") {
+        return { version: "v4", text: `Config.Redacted(${sourceCode.getText(argument)})` }
+    }
+    return undefined
 }
 
 export const redactedSecretNamesRule = defineRule({
@@ -102,12 +130,19 @@ export const redactedSecretNamesRule = defineRule({
                 "`{{name}}` looks like a secret: read it with `Config.schema(Schema.Redacted(...), name)` or, v3: `Config.redacted(name)`, v4: `Config.Redacted(name)`.",
             fieldNotRedacted:
                 "`{{name}}` looks like a secret: declare it as `Schema.Redacted(...)` so it stays out of logs.",
+            readRedacted: "{{version}}: read it with `{{text}}`.",
         },
+        hasSuggestions: true,
         schema: [
             {
                 type: "object",
                 properties: {
                     secretFields: { type: "array", items: { type: "string" }, uniqueItems: true },
+                    secretConfigNames: {
+                        type: "array",
+                        items: { type: "string" },
+                        uniqueItems: true,
+                    },
                 },
                 additionalProperties: false,
             },
@@ -115,6 +150,7 @@ export const redactedSecretNamesRule = defineRule({
     },
     createOnce(context) {
         let secretFields: ReadonlyArray<string> = defaultSecretFields
+        let secretConfigNames: ReadonlyArray<string> = []
 
         const checkConfig = (node: ESTree.CallExpression) => {
             if (calleeOf(node, "Config") === undefined) return
@@ -123,12 +159,23 @@ export const redactedSecretNamesRule = defineRule({
                 if (
                     argument.type === "Literal" &&
                     typeof argument.value === "string" &&
-                    secretName.test(argument.value)
+                    matchesSecretConfigName(argument.value, secretConfigNames)
                 ) {
+                    const rewrite = redactedRewrite(node, context.sourceCode)
                     context.report({
                         node: argument,
                         messageId: "notRedacted",
                         data: { name: argument.value },
+                        suggest:
+                            rewrite === undefined
+                                ? []
+                                : [
+                                      {
+                                          messageId: "readRedacted",
+                                          data: rewrite,
+                                          fix: (fixer) => fixer.replaceText(node, rewrite.text),
+                                      },
+                                  ],
                     })
                 }
             }
@@ -150,7 +197,9 @@ export const redactedSecretNamesRule = defineRule({
 
         return {
             before() {
-                secretFields = configuredSecretFields(context.options)
+                secretFields =
+                    configuredNames(context.options, "secretFields") ?? defaultSecretFields
+                secretConfigNames = configuredNames(context.options, "secretConfigNames") ?? []
             },
             CallExpression(node) {
                 checkConfig(node)
