@@ -13,7 +13,7 @@ new RuleTester().run("no-unbounded-retry", noUnboundedRetryRule, {
         'const run = task.pipe(Effect.retry(Schedule.spaced("1 second").pipe(Schedule.upTo("30 seconds"))))',
         // Effect 4.
         'const run = task.pipe(Effect.retry(Schedule.exponential("1 second").pipe(Schedule.upTo({ times: 5 }))))',
-        'const run = task.pipe(Effect.retry(Schedule.max(Schedule.exponential("1 second"), Schedule.recurs(5))))',
+        'const run = task.pipe(Effect.retry(Schedule.max([Schedule.exponential("1 second"), Schedule.recurs(5)])))',
         // Through constants of the same file, as in a pipe of `F.pipe`.
         `const backoff = F.pipe(Schedule.exponential("1 second"), Schedule.jittered)
 const serverErrors = Schedule.intersect(backoff, Schedule.recurs(3))
@@ -24,6 +24,17 @@ const run = task.pipe(Effect.retry({ while: isServerError, schedule: serverError
         'const run = task.pipe(Effect.retry(Schedule.exponential("1 second").pipe(withLimits)))',
         "const run = task.pipe(Effect.retry({ ...defaults, while: isTransient }))",
         "let policy = Schedule.forever; const run = task.pipe(Effect.retry(policy))",
+        // A predicate on the output, the delay or the count, may stop the schedule.
+        `const run = task.pipe(
+    Effect.retry(
+        Schedule.exponential("100 millis").pipe(
+            Schedule.whileOutput((delay) => Duration.lessThan(delay, "10 seconds")),
+        ),
+    ),
+)`,
+        'const run = task.pipe(Effect.retry(Schedule.untilOutput(Schedule.spaced("1 second"), (count) => count > 5)))',
+        // `upTo` without the schedule, outside a pipe, is not read.
+        'const run = task.pipe(Effect.retry(Schedule.upTo("1 minute")))',
     ],
     invalid: [
         {
@@ -54,7 +65,13 @@ const run = F.pipe(task, Effect.retry({ while: Predicate.isTagged("RateLimited")
             errors: unbounded(),
         },
         {
-            code: 'const run = task.pipe(Effect.retry(Schedule.min(Schedule.spaced("1 second"), Schedule.recurs(3))))',
+            // Effect 4 `min` takes the schedules as an array.
+            code: 'const run = task.pipe(Effect.retry(Schedule.min([Schedule.spaced("1 second"), Schedule.recurs(3)])))',
+            errors: unbounded(),
+        },
+        {
+            // `either` is the Effect 3 alias of `union`.
+            code: 'const run = task.pipe(Effect.retry(Schedule.either(Schedule.spaced("1 second"), Schedule.recurs(3))))',
             errors: unbounded(),
         },
         {

@@ -11,7 +11,7 @@ const spanNameOf = (node: ESTree.Node | null | undefined) => {
     return isStringLiteral(name) ? name : undefined
 }
 
-const bindingName = (node: ESTree.Node | null): string | undefined => {
+const bindingName = (node: ESTree.Node | null) => {
     if (node?.type === "VariableDeclarator" && node.id.type === "Identifier") return node.id.name
     if (
         (node?.type === "Property" || node?.type === "PropertyDefinition") &&

@@ -9,16 +9,16 @@ const pageById = (userGuide: GuideFile[], id: string) =>
 
 test("a link from a rule file to a sibling rule file points to the page of that rule", () => {
     const userGuide = [
-        rulesIndexFile("no-effect-promise", "try-object-form"),
+        rulesIndexFile("no-effect-promise", "preserve-thrown-cause"),
         ruleFile("no-effect-promise", {
-            fields: { intent: "**Intent**: lift with [`Effect.tryPromise`](try-object-form.md)." },
+            fields: { intent: "**Intent**: lift with [`Effect.tryPromise`](preserve-thrown-cause.md)." },
         }),
-        ruleFile("try-object-form"),
+        ruleFile("preserve-thrown-cause"),
     ]
 
     const page = pageById(userGuide, "rules/no-effect-promise")
 
-    assert.ok(page?.body.includes("[`Effect.tryPromise`](/site/rules/try-object-form/)."))
+    assert.ok(page?.body.includes("[`Effect.tryPromise`](/site/rules/preserve-thrown-cause/)."))
 })
 
 test("a link from a rule file to a guide file points to its page", () => {

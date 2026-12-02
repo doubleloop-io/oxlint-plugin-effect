@@ -10,10 +10,7 @@ new RuleTester().run("no-parameterless-catch-all", noParameterlessCatchAllRule, 
         "const fallback = program.pipe(Effect.orElseSucceed(() => defaults))",
         "const fallback = program.pipe(Effect.orElse(() => fetchFromSource(id)))",
         "const quiet = program.pipe(Effect.ignore)",
-        // Reported by effecttsgo: catch-to-ignore, catch-to-or-else-succeed, catch-all-to-map-error.
-        "const quiet = Effect.catch(program, () => Effect.void)",
-        "const quiet = program.pipe(Effect.catchCause(function () { return Effect.void }))",
-        "const quiet = program.pipe(Effect.catch((_error) => Effect.void))",
+        // Reported by effecttsgo: catch-to-or-else-succeed, catch-all-to-map-error.
         "const fallback = program.pipe(Effect.catch(() => Effect.succeed(defaults)))",
         "const fallback = program.pipe(Effect.catchAll(() => Effect.succeed(defaults)))",
         "const failed = program.pipe(Effect.catch(() => Effect.fail(new LoadError())))",
@@ -31,6 +28,19 @@ new RuleTester().run("no-parameterless-catch-all", noParameterlessCatchAllRule, 
         {
             code: "const fallback = program.pipe(Effect.catchAll((error) => fetchFromArchive(id)))",
             errors: [{ messageId: "swallowed", data: { name: "catchAll" } }],
+        },
+        {
+            // effecttsgo's catch-to-ignore reports these only when the effect succeeds with `void`.
+            code: "const quiet = Effect.catch(program, () => Effect.void)",
+            errors: [{ messageId: "swallowed", data: { name: "catch" } }],
+        },
+        {
+            code: "const quiet = program.pipe(Effect.catchCause(function () { return Effect.void }))",
+            errors: [{ messageId: "swallowed", data: { name: "catchCause" } }],
+        },
+        {
+            code: "const quiet = program.pipe(Effect.catch((_error) => Effect.void))",
+            errors: [{ messageId: "swallowed", data: { name: "catch" } }],
         },
         {
             code: "const quiet = program.pipe(Effect.catchAll(() => Effect.void))",

@@ -20,34 +20,6 @@ const unboundedConstructors = new Set([
     "recurWhile",
     "recurUntil",
 ])
-// Limit the schedule they wrap: `Schedule.upTo(schedule, duration)` or, in a pipe,
-// `Schedule.upTo(duration)`.
-const boundingCombinators = new Set(["upTo"])
-// Keep the bound of the schedule they wrap. `whileInput`/`untilInput` choose which inputs to
-// retry, like the `while`/`until` options: they are not a bound.
-const preservingCombinators = new Set([
-    "jittered",
-    "modifyDelay",
-    "addDelay",
-    "delayed",
-    "map",
-    "as",
-    "asVoid",
-    "tap",
-    "tapInput",
-    "tapOutput",
-    "passthrough",
-    "mapInput",
-    "whileInput",
-    "whileOutput",
-    "untilInput",
-    "untilOutput",
-    "resetAfter",
-])
-// Stop as soon as one schedule stops: Effect 3 `intersect`, `compose`, Effect 4 `max`.
-const intersections = new Set(["intersect", "compose", "max"])
-// Stop only when every schedule stops: Effect 3 `union`, `andThen`, Effect 4 `min`, `concat`.
-const unions = new Set(["union", "andThen", "min", "concat"])
 
 const anyBounded = (bounds: ReadonlyArray<Bound>): Bound => {
     if (bounds.includes("bounded")) return "bounded"
@@ -58,6 +30,55 @@ const allBounded = (bounds: ReadonlyArray<Bound>): Bound => {
     if (bounds.includes("unbounded")) return "unbounded"
     return bounds.includes("unknown") ? "unknown" : "bounded"
 }
+
+// How a combinator changes the bound of the schedule it wraps, `incoming`, given the bounds of
+// its other arguments. The same table serves the data-first form, `Schedule.jittered(schedule)`,
+// and a pipe step, `schedule.pipe(Schedule.jittered)`.
+type Combine = (incoming: Bound, others: ReadonlyArray<Bound>) => Bound
+
+// Keep the bound of the schedule they wrap. `whileInput`/`untilInput` choose which inputs to
+// retry, like the `while`/`until` options: they are not a bound. `whileOutput`/`untilOutput` are
+// not here: a predicate on the delay or the count often stops the schedule, so the rule cannot
+// tell.
+const keep: Combine = (incoming) => incoming
+// Stop as soon as one schedule stops: Effect 3 `intersect`, `compose`, Effect 4 `max`.
+const stopsWhenAnyStops: Combine = (incoming, others) => anyBounded([incoming, ...others])
+// Stop only when every schedule stops: Effect 3 `union`, its alias `either`, `andThen`,
+// Effect 4 `min`, `concat`.
+const stopsWhenAllStop: Combine = (incoming, others) => allBounded([incoming, ...others])
+// Limit the schedule they wrap: `Schedule.upTo(schedule, duration)` or, in a pipe,
+// `Schedule.upTo(duration)`. Without the limit, as `Schedule.upTo(duration)` outside a pipe,
+// the call is not read.
+const limits: Combine = (_incoming, others) => (others.length > 0 ? "bounded" : "unknown")
+
+const entries = (names: ReadonlyArray<string>, combine: Combine) =>
+    names.map((name): [string, Combine] => [name, combine])
+
+const combinators = new Map<string, Combine>([
+    ...entries(["upTo"], limits),
+    ...entries(
+        [
+            "jittered",
+            "modifyDelay",
+            "addDelay",
+            "delayed",
+            "map",
+            "as",
+            "asVoid",
+            "tap",
+            "tapInput",
+            "tapOutput",
+            "passthrough",
+            "mapInput",
+            "whileInput",
+            "untilInput",
+            "resetAfter",
+        ],
+        keep,
+    ),
+    ...entries(["intersect", "compose", "max"], stopsWhenAnyStops),
+    ...entries(["union", "either", "andThen", "min", "concat"], stopsWhenAllStop),
+])
 
 // `F.pipe(x, f, g)`, `pipe(x, f, g)` and `x.pipe(f, g)`, as the start and the steps.
 const pipeOf = (node: ESTree.CallExpression) => {
@@ -85,6 +106,14 @@ const pipeOf = (node: ESTree.CallExpression) => {
     return undefined
 }
 
+// Effect 4 `min`/`max` take the schedules as an array: `Schedule.min([a, b])`.
+const scheduleArguments = (node: ESTree.CallExpression): ReadonlyArray<ESTree.Node | null> => {
+    const [only] = node.arguments
+    return node.arguments.length === 1 && only?.type === "ArrayExpression"
+        ? only.elements
+        : node.arguments
+}
+
 const constantInit = (identifier: { readonly name: string }, scope: Scope | null) => {
     for (let current = scope; current; current = current.upper) {
         const definition = current.set.get(identifier.name)?.defs[0]
@@ -108,14 +137,10 @@ const makeBoundOf = (sourceCode: SourceCode) => {
     // A pipe step applied to what precedes it: `Schedule.upTo("1 minute")`, `Schedule.jittered`.
     const applyStep = (incoming: Bound, step: ESTree.Node): Bound => {
         const bare = memberOf(step, "Schedule")
-        if (bare !== undefined) return preservingCombinators.has(bare) ? incoming : "unknown"
+        if (bare !== undefined) return combinators.get(bare)?.(incoming, []) ?? "unknown"
         const name = calleeOf(step, "Schedule")
         if (name === undefined || step.type !== "CallExpression") return "unknown"
-        if (boundingCombinators.has(name)) return "bounded"
-        if (preservingCombinators.has(name)) return incoming
-        if (intersections.has(name)) return anyBounded([incoming, ...step.arguments.map(boundOf)])
-        if (unions.has(name)) return allBounded([incoming, ...step.arguments.map(boundOf)])
-        return "unknown"
+        return combinators.get(name)?.(incoming, step.arguments.map(boundOf)) ?? "unknown"
     }
 
     const boundOf = (node: ESTree.Node): Bound => {
@@ -145,15 +170,14 @@ const makeBoundOf = (sourceCode: SourceCode) => {
         if (name === undefined) return "unknown"
         if (boundedConstructors.has(name)) return "bounded"
         if (unboundedConstructors.has(name)) return "unbounded"
-        const [first, ...rest] = node.arguments
-        if (intersections.has(name)) return anyBounded(node.arguments.map(boundOf))
-        if (unions.has(name)) return allBounded(node.arguments.map(boundOf))
+        const combine = combinators.get(name)
         // The data-first form of a combinator: `Schedule.jittered(schedule)`.
-        if (first === undefined) return "unknown"
-        if (boundingCombinators.has(name)) return rest.length > 0 ? "bounded" : "unknown"
-        if (preservingCombinators.has(name)) return boundOf(first)
-        return "unknown"
+        const [first, ...rest] = scheduleArguments(node)
+        if (combine === undefined || first === undefined) return "unknown"
+        return combine(boundOfElement(first), rest.map(boundOfElement))
     }
+
+    const boundOfElement = (node: ESTree.Node | null) => (node === null ? "unknown" : boundOf(node))
 
     return boundOf
 }

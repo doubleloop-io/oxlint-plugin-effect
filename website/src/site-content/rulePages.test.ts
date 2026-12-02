@@ -94,15 +94,15 @@ test("Options followed by a list and a suggestion Fix with its detail follow the
 
 test("a sibling rule may leave the example, Exemptions and Why to the rule it links to", () => {
     const userGuide = [
-        rulesIndexFile("try-object-form"),
-        ruleFile("try-object-form", { fields: { example: null, exemptions: null, why: null } }),
+        rulesIndexFile("preserve-thrown-cause"),
+        ruleFile("preserve-thrown-cause", { fields: { example: null, exemptions: null, why: null } }),
     ]
 
     const pages = rulePagesOf(userGuide)
 
     assert.deepEqual(
         pages.map(({ id }) => id),
-        ["rules/try-object-form"],
+        ["rules/preserve-thrown-cause"],
     )
 })
 
@@ -134,17 +134,17 @@ test("a rule file without a group fails the build, naming the file", () => {
 
 test("rule pages follow the order of their links in the rules index, whatever the file order", () => {
     const userGuide = [
-        ruleFile("try-object-form", { group: "Error channel" }),
+        ruleFile("preserve-thrown-cause", { group: "Error channel" }),
         ruleFile("no-nested-match", { group: "Code shape" }),
         ruleFile("no-effect-promise", { group: "Error channel" }),
-        rulesIndexFile("no-effect-promise", "try-object-form", "no-nested-match"),
+        rulesIndexFile("no-effect-promise", "preserve-thrown-cause", "no-nested-match"),
     ]
 
     const ids = rulePagesOf(userGuide).map(({ id }) => id)
 
     assert.deepEqual(ids, [
         "rules/no-effect-promise",
-        "rules/try-object-form",
+        "rules/preserve-thrown-cause",
         "rules/no-nested-match",
     ])
 })
@@ -153,12 +153,12 @@ test("a rule file the rules index does not link fails the build, naming the file
     const userGuide = [
         rulesIndexFile("no-effect-promise"),
         ruleFile("no-effect-promise"),
-        ruleFile("try-object-form"),
+        ruleFile("preserve-thrown-cause"),
     ]
 
     assert.throws(() => rulePagesOf(userGuide), {
         message:
-            "docs/user-guide/rules/try-object-form.md: not linked from the rules index, docs/user-guide/rules.md",
+            "docs/user-guide/rules/preserve-thrown-cause.md: not linked from the rules index, docs/user-guide/rules.md",
     })
 })
 
