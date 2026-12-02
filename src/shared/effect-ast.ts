@@ -109,10 +109,7 @@ export const returnedExpression = (fn: FunctionNode): ESTree.Expression | undefi
 
 // The value of a non-computed `key: value` property of an object literal, such as the `catch`
 // of `Effect.tryPromise({ try, catch })`.
-export const propertyValue = (
-    node: ESTree.Node | null | undefined,
-    key: string,
-): ESTree.Node | undefined => {
+export const propertyValue = (node: ESTree.Node | null | undefined, key: string) => {
     if (node?.type !== "ObjectExpression") return undefined
     for (const property of node.properties) {
         if (

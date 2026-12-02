@@ -1,6 +1,6 @@
 import type { ESTree } from "@oxlint/plugins"
 
-import { calleeOf } from "./effect-ast.ts"
+import { calleeOf, isInlineFunction } from "./effect-ast.ts"
 import { projectSetting } from "./settings.ts"
 
 const equalityOperators = new Set(["==", "===", "!=", "!=="])
@@ -37,7 +37,7 @@ export const tagMemberFromComparison = (node: ESTree.BinaryExpression) => {
 // is not the handler discriminating its error.
 export const isInsideBroadEffectHandler = (node: ESTree.Node) => {
     for (let current: ESTree.Node | null = node.parent; current; current = current.parent) {
-        if (current.type === "ArrowFunctionExpression" || current.type === "FunctionExpression") {
+        if (isInlineFunction(current)) {
             const call = current.parent
             return (
                 call?.type === "CallExpression" &&

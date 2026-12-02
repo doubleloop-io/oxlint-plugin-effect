@@ -14,7 +14,7 @@ const publicName = /(^|_)(PUBLIC|PUBLISHABLE)(_|$)/
 const isDefaultSecretName = (name: string) => secretName.test(name) && !publicName.test(name)
 
 // An entry of `secretConfigNames` matches the whole name or its end: `PAT` matches `GITLAB_PAT`.
-const matchesSecretConfigName = (name: string, secretConfigNames: ReadonlyArray<string>) =>
+const isSecretConfigName = (name: string, secretConfigNames: ReadonlyArray<string>) =>
     isDefaultSecretName(name) ||
     secretConfigNames.some((entry) => name === entry || name.endsWith(`_${entry}`))
 
@@ -96,7 +96,7 @@ const matchesSecretField = (name: string, secretFields: ReadonlyArray<string>) =
 const configuredNames = (options: ReadonlyArray<unknown>, key: string) => {
     const [first] = options
     if (typeof first !== "object" || first === null || !(key in first)) return undefined
-    const names: unknown = (first as Record<string, unknown>)[key]
+    const names: unknown = Reflect.get(first, key)
     return Array.isArray(names)
         ? names.filter((name): name is string => typeof name === "string")
         : []
@@ -159,7 +159,7 @@ export const redactedSecretNamesRule = defineRule({
                 if (
                     argument.type === "Literal" &&
                     typeof argument.value === "string" &&
-                    matchesSecretConfigName(argument.value, secretConfigNames)
+                    isSecretConfigName(argument.value, secretConfigNames)
                 ) {
                     const rewrite = redactedRewrite(node, context.sourceCode)
                     context.report({

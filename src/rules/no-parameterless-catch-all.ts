@@ -4,7 +4,6 @@ import {
     calleeOf,
     ignoresItsArgument,
     isInlineFunction,
-    memberOf,
     returnedExpression,
     type FunctionNode,
 } from "../shared/effect-ast.ts"
@@ -16,15 +15,11 @@ const returnsEffectCall = (handler: FunctionNode, method: string) =>
     calleeOf(returnedExpression(handler), "Effect") === method
 
 // The handlers effecttsgo already reports, in its `recommended` preset, with a more direct API:
-// catch-to-ignore (`Effect.ignore`, Effect 4 names only), catch-to-or-else-succeed
-// (`Effect.orElseSucceed`) and catch-all-to-map-error (`Effect.mapError`).
+// catch-to-or-else-succeed (`Effect.orElseSucceed`) and catch-all-to-map-error (`Effect.mapError`).
+// Not catch-to-ignore: it reports a handler returning `Effect.void` only when the effect succeeds
+// with `void`, a type this rule cannot see: exempting it would leave an effect that succeeds with a
+// value reported by neither.
 const isReportedByEffecttsgo = (name: string, handler: FunctionNode) => {
-    if (
-        (name === "catch" || name === "catchCause") &&
-        memberOf(returnedExpression(handler), "Effect") === "void"
-    ) {
-        return true
-    }
     if (name !== "catch" && name !== "catchAll") return false
     return (
         (handler.params.length === 0 && returnsEffectCall(handler, "succeed")) ||
