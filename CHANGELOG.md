@@ -1,5 +1,39 @@
 # @doubleloop-io/oxlint-plugin-effect
 
+## 0.2.0
+
+### Minor Changes
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - `no-parameterless-catch-all` also reports a handler whose single parameter is never read (`(_error) => …`) and the v3 `catchAllCause`, and leaves to `@effect/tsgo` the handlers it already reports in its `recommended` preset: `catch`/`catchAll` without a parameter returning `Effect.succeed(…)` (`catch-to-or-else-succeed`) and returning `Effect.fail(…)` (`catch-all-to-map-error`).
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - New rule `effect-fn-name-matches-binding`: the span name of an `Effect.fn` ends with the name of the variable or property it is assigned to, with a suggestion that renames it.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - New rule `no-eager-acquire`: the resource of `Effect.acquireRelease` is created inside its acquire, not before it.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - New rule `no-schema-any`: `Schema.Unknown`, not `Schema.Any`, with a suggestion that replaces it.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - New rule `no-unbounded-retry`: the policy of `Effect.retry` stops after a number of attempts or some time; `while`/`until` alone retry forever. A policy the rule cannot read is not reported.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - New rule `preserve-thrown-cause`: the `catch` of `Effect.try`/`tryPromise` passes on the thrown value, so the error keeps the original stack and message.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - `redacted-secret-names` also recognizes connection strings (`DATABASE_URL`, `_DSN`, `CONNECTION_STRING`), skips public keys (`PUBLIC`, `PUBLISHABLE`), suggests the redacted form of a `Config` read (v3 `Config.redacted(…)` around the config, v4 `Config.Redacted(name)` for `Config.String`), and takes a `secretConfigNames` option for the project's own secret names.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - New rule `require-abort-signal`: a `fetch` inside `Effect.tryPromise` passes the `AbortSignal` the callback receives, so an interrupted fiber cancels the request.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - Retire three rules now covered by `@effect/tsgo`, so the two plugins do not report the same code: `service-key-matches-name` (use effecttsgo `deterministic-keys`), `try-object-form` (`effect-try-without-catch`) and `prefer-effect-fn` (`effect-fn-opportunity`). A config that names them must drop them: Oxlint rejects an unknown rule.
+
+### Patch Changes
+
+- [#54](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/54) [`25b2ee2`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/25b2ee20d59643f145bcaa8a7a47df968d2ae678) Thanks [@mbarto](https://github.com/mbarto)! - `no-parameterless-catch-all` asks to decide per failure of the error type: catch by tag only the failures the fallback is meant for, and use `Effect.orElse`/`Effect.orElseSucceed` only when the fallback is meant for any failure, future ones included.
+
+- [#53](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/53) [`aa8c184`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/aa8c1845b82c28fe7d44b6ff4ae3d437e736820b) Thanks [@mbarto](https://github.com/mbarto)! - `no-manual-discriminant-construction` names the constructors of Effect's own types for a literal with their `_tag`: `Option.some`/`Option.none`, `Result.succeed`/`Result.fail` (not `Exit`, the outcome of running an effect), `Either.left`/`Either.right`, instead of pointing to a union of one's own.
+
+- [#59](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/59) [`ad20d80`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/ad20d803745df6929c91fb63653e633b21d5fd6c) Thanks [@mbarto](https://github.com/mbarto)! - `no-effect-promise` no longer reports `Effect.promise` in the finalizer of `Effect.ensuring`, `onExit` and `onInterrupt`, where a defect is the right outcome; the work they guard is still checked.
+
+- [#50](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/50) [`41c836b`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/41c836b96bfdef291a822088f5c356c95fb0937d) Thanks [@mbarto](https://github.com/mbarto)! - `no-effect-return-type` points to `satisfies` for keeping a returned value checked against a named type once the annotation is gone.
+
+- [#50](https://github.com/doubleloop-io/oxlint-plugin-effect/pull/50) [`5381ab6`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/5381ab686a22e439c645bc0ebc39bdccd77c1fe7) Thanks [@mbarto](https://github.com/mbarto)! - `no-inline-yield-star` gives its own hint when the `yield*` sits on the right of `??`, `&&`, `||` or a short-circuit assignment (`??=` and the like): keep the `yield*` where it is and move the surrounding expression into a named effect that transforms the result with `Effect.map`, and keep the operator in the expression rather than in an effect combinator such as `Effect.flatMap`.
+
 ## 0.1.2
 
 ### Patch Changes
