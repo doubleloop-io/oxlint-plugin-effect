@@ -49,7 +49,7 @@ export const isInsideBroadEffectHandler = (node: ESTree.Node) => {
     return false
 }
 
-export const propertyName = (property: ESTree.ObjectProperty) => {
+export const propertyName = (property: Pick<ESTree.ObjectProperty, "computed" | "key">) => {
     if (!property.computed && property.key.type === "Identifier") return property.key.name
     if (isStringLiteral(property.key)) return property.key.value
     return undefined
