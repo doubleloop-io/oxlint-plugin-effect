@@ -46,7 +46,8 @@ export const PromotionsRepositoryLive = Layer.effect(
     Effect.gen(function* () {
         const staging = yield* StagingTable
         return PromotionsRepository.of({
-            replaceAll: (promotions) => staging.insert(promotions).pipe(Effect.andThen(staging.publish)),
+            replaceAll: (promotions) =>
+                staging.insert(promotions).pipe(Effect.andThen(staging.publish)),
         })
     }).pipe(Effect.provide(PromotionsStagingLive)),
 )
