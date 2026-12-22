@@ -20,8 +20,25 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
     return Repo.of({ find: () => ({ id: 1 }) })
 }))`,
             "const ConfigLive = Layer.succeed(AppConfig, config)",
+            // A test double beside the Layer that names its service.
+            {
+                code: "const RepoTest = Layer.succeed(Repo, { find })",
+                filename: "src/repo.test.ts",
+            },
+            {
+                code: "const RepoTest = Layer.succeed(Repo, { find })",
+                filename: "src/repo.check.ts",
+                settings: { "dl-effect": { testFiles: ["**/*.check.ts"] } },
+            },
         ],
         invalid: [
+            // `testFiles` replaces the defaults, so a `.test.ts` outside the new globs is checked.
+            {
+                code: "const RepoTest = Layer.succeed(Repo, { find })",
+                filename: "src/repo.test.ts",
+                settings: { "dl-effect": { testFiles: ["**/*.check.ts"] } },
+                errors: [{ messageId: "bareLiteral", data: { tag: "Repo" } }],
+            },
             {
                 code: "const RepoLive = Layer.succeed(Repo, { find })",
                 errors: [

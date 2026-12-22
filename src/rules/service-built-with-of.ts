@@ -1,6 +1,7 @@
 import { defineRule, type ESTree } from "@oxlint/plugins"
 
 import { calleeOf, isFunctionNode, type FunctionNode } from "../shared/effect-ast.ts"
+import { isTestFile } from "../shared/test-files.ts"
 
 const layerConstructors = new Set(["succeed", "sync", "effect", "scoped"])
 
@@ -42,7 +43,7 @@ export const serviceBuiltWithOfRule = defineRule({
         type: "suggestion",
         docs: {
             description:
-                "Build the service a Layer provides with `Tag.of({…})` instead of a bare object literal.",
+                "Build the service a Layer provides with `Tag.of({…})` instead of a bare object literal. Test files are skipped.",
         },
         hasSuggestions: true,
         messages: {
@@ -52,8 +53,14 @@ export const serviceBuiltWithOfRule = defineRule({
         },
     },
     createOnce(context) {
+        let inTestFile = false
         return {
+            // A test double sits beside the Layer that names its service and rarely moves.
+            before() {
+                inTestFile = isTestFile(context)
+            },
             CallExpression(node) {
+                if (inTestFile) return
                 const application = layerApplication(node)
                 if (application === undefined || !layerConstructors.has(application.constructor)) {
                     return
