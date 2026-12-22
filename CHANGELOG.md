@@ -1,5 +1,17 @@
 # @doubleloop-io/oxlint-plugin-effect
 
+## 0.2.1
+
+### Patch Changes
+
+- [`90e5a68`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/90e5a68deae7271082685ed36fefc1b65bf3568b) Thanks [@matteo-meneguzzi](https://github.com/matteo-meneguzzi)! - `no-provide-on-definition` names `Layer.provide` when `Effect.provide` sits on the effect that builds a Layer (`Layer.effect`, `Layer.scoped`): `Layer.effect(Tag, effect).pipe(Layer.provide(dep))` keeps the dependency alive as long as the service.
+
+- [`b8419c7`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/b8419c739cc7960209539edca6f3dab3ae12f39b) Thanks [@matteo-meneguzzi](https://github.com/matteo-meneguzzi)! - `no-provide-on-definition` no longer reports a program run by the last step of its `.pipe`, as in `Effect.gen(…).pipe(Effect.provide(layer), Effect.runPromise)`: like a program passed to `Effect.runPromise(…)`, it is being dispatched.
+
+- [`70ce9c7`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/70ce9c770e6002ffb3fc54907a1832e413edc7d5) Thanks [@matteo-meneguzzi](https://github.com/matteo-meneguzzi)! - `no-provide-on-definition` no longer reports a Layer or context that exists only while the program runs: built from a parameter, as in a CLI command `({ stage }) => Effect.gen(…).pipe(Effect.provide(DbLive(stage)))`, or obtained with any `yield*`, not only `Effect.context()`, also through a local variable. A local alias of a module-level Layer is still reported.
+
+- [`1d5d441`](https://github.com/doubleloop-io/oxlint-plugin-effect/commit/1d5d44127b88beb1ac95ca1dcfc1369f597fd462) Thanks [@matteo-meneguzzi](https://github.com/matteo-meneguzzi)! - `service-built-with-of` skips test files (the `testFiles` setting): a test double beside the Layer that names its service is no longer reported.
+
 ## 0.2.0
 
 ### Minor Changes
