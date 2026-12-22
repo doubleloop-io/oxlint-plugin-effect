@@ -43,6 +43,9 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
             "await Effect.runPromise(Effect.gen(function* () {}).pipe(Effect.provide(FetchHttpClient.layer), Effect.result))",
             "Effect.runFork(Effect.provide(Effect.gen(function* () {}), appLayer))",
             "Effect.runPromise(Effect.result(Effect.gen(function* () {}).pipe(Effect.provide(appLayer))))",
+            // The runner as the last step of the `.pipe`, also of an enclosing one.
+            "await Effect.gen(function* () {}).pipe(Effect.provide(appLayer), Effect.runPromise)",
+            "Effect.gen(function* () {}).pipe(Effect.provide(appLayer)).pipe(Effect.result, Effect.runFork)",
             inLayer(
                 "Effect.context<Repo>().pipe(Effect.map(Context.omit(Tracer.ParentSpan)))",
                 'run: Effect.fn("run")(function* (x) {}, Effect.provide(ctx))',
@@ -86,6 +89,10 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
             },
             {
                 code: "Effect.runPromise(withRetry(Effect.gen(function* () {}).pipe(Effect.provide(appLayer))))",
+                errors: [{ messageId: "provideOnDefinition" }],
+            },
+            {
+                code: "const printMissing = Effect.gen(function* () {}).pipe(Effect.provide(missingLayer), withRetry)",
                 errors: [{ messageId: "provideOnDefinition" }],
             },
             {

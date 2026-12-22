@@ -79,10 +79,21 @@ const enclosingProgram = (node: ESTree.Node) => {
         : undefined
 }
 
+// `program.pipe(…, Effect.runPromise)`: the last step runs the program.
+const endsWithRunner = (call: ESTree.CallExpression) => {
+    const last = call.arguments.at(-1)
+    return (
+        pipeReceiver(call) !== undefined &&
+        last?.type === "MemberExpression" &&
+        runnerName(last) !== undefined
+    )
+}
+
 // A program handed straight to `Effect.run*` has no caller to wire it: it is being dispatched.
 const isDispatchedInline = (provide: ESTree.CallExpression) => {
     let program: ESTree.Node = provide
     for (let outer = enclosingProgram(program); outer; outer = enclosingProgram(program)) {
+        if (endsWithRunner(outer)) return true
         program = outer
     }
     const { parent } = program
