@@ -1,4 +1,4 @@
-import { defineRule, type ESTree } from "@oxlint/plugins"
+import { defineRule, type ESTree, type SourceCode, type Variable } from "@oxlint/plugins"
 
 import { calleeOf, isEffectFnApplication } from "../shared/effect-ast.ts"
 import { runnerName } from "../shared/effect-runners.ts"
@@ -20,31 +20,34 @@ const isProgramDefinition = (node: ESTree.Node | undefined): boolean => {
     return isProgramDefinition(pipeReceiver(node))
 }
 
-const isContextCapture = (init: ESTree.Node | null | undefined) => {
-    if (init?.type !== "YieldExpression" || !init.delegate) return false
-    let source: ESTree.Node | null | undefined = init.argument
-    while (source?.type === "CallExpression" && pipeReceiver(source)) source = pipeReceiver(source)
-    return calleeOf(source, "Effect") === "context"
-}
+const isWithin = (inner: ESTree.Node, outer: ESTree.Node) =>
+    inner.start >= outer.start && inner.end <= outer.end
 
-const isCapturedContext = (value: ESTree.Node | undefined) => {
-    if (value?.type !== "Identifier") return false
-    for (let current: ESTree.Node | null = value.parent; current; current = current.parent) {
-        if (current.type !== "BlockStatement") continue
-        const captured = current.body.some(
-            (statement) =>
-                statement.type === "VariableDeclaration" &&
-                statement.kind === "const" &&
-                statement.declarations.some(
-                    (declarator) =>
-                        declarator.id.type === "Identifier" &&
-                        declarator.id.name === value.name &&
-                        isContextCapture(declarator.init),
-                ),
+// A value no caller further up could have chosen, because it exists only while the program runs:
+// a parameter, a value obtained with `yield*`, or a local variable built from one of them.
+// A local alias of a module-level Layer (`const layer = AppLive`) is not one.
+const isRuntimeValue = (
+    node: ESTree.Node,
+    sourceCode: SourceCode,
+    visited = new Set<Variable>(),
+): boolean => {
+    if (node.type === "YieldExpression" && node.delegate) return true
+    return sourceCode.getScope(node).references.some((reference) => {
+        const variable = reference.resolved
+        if (variable === null || visited.has(variable) || !isWithin(reference.identifier, node)) {
+            return false
+        }
+        visited.add(variable)
+        const definition = variable.defs[0]
+        if (definition?.type === "Parameter") return true
+        const declarator = definition?.node
+        return (
+            definition?.type === "Variable" &&
+            declarator?.type === "VariableDeclarator" &&
+            declarator.init !== null &&
+            isRuntimeValue(declarator.init, sourceCode, visited)
         )
-        if (captured) return true
-    }
-    return false
+    })
 }
 
 const providedValue = (provide: ESTree.CallExpression) =>
@@ -125,11 +128,12 @@ export const noProvideOnDefinitionRule = defineRule({
             },
             CallExpression(node) {
                 if (inTestFile || calleeOf(node, "Effect") !== "provide") return
-                // A Layer that captures its context with `Effect.context()` hands it back to each
-                // method: the caller already chose the adapters when it built the Layer.
+                // A Layer built from a CLI option, or a context a Layer captures and hands back to
+                // its methods: no caller further up could choose it, so this is where it belongs.
+                const value = providedValue(node)
                 if (
                     providedDefinition(node) &&
-                    !isCapturedContext(providedValue(node)) &&
+                    !(value !== undefined && isRuntimeValue(value, context.sourceCode)) &&
                     !isDispatchedInline(node)
                 ) {
                     context.report({ node, messageId: "provideOnDefinition" })

@@ -46,6 +46,17 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
             // The runner as the last step of the `.pipe`, also of an enclosing one.
             "await Effect.gen(function* () {}).pipe(Effect.provide(appLayer), Effect.runPromise)",
             "Effect.gen(function* () {}).pipe(Effect.provide(appLayer)).pipe(Effect.result, Effect.runFork)",
+            // A context captured through a project helper, not only `Effect.context()`.
+            inLayer(
+                "makeContext()",
+                'run: Effect.fn("run")(function* (x) {}, Effect.provide(ctx))',
+            ),
+            // A Layer built from a CLI option, directly or through a local variable.
+            "const migrate = ({ stage }) => Effect.gen(function* () {}).pipe(Effect.provide(DbScriptLive(stage)))",
+            `const migrate = (stage) => {
+    const layer = DbScriptLive(stage)
+    return Effect.gen(function* () {}).pipe(Effect.provide(layer))
+}`,
             inLayer(
                 "Effect.context<Repo>().pipe(Effect.map(Context.omit(Tracer.ParentSpan)))",
                 'run: Effect.fn("run")(function* (x) {}, Effect.provide(ctx))',
@@ -54,9 +65,31 @@ new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } }).run(
         invalid: [
             {
                 code: inLayer(
-                    "makeContext()",
-                    'run: Effect.fn("run")(function* (x) {}, Effect.provide(ctx))',
+                    capturedContext,
+                    'run: Effect.fn("run")(function* (x) {}, Effect.provide(AppContext))',
                 ),
+                errors: [{ messageId: "provideOnDefinition" }],
+            },
+            // A module-level Layer, also through a local alias, could be chosen by a caller.
+            {
+                code: `const AppLive = Layer.merge(DbLive, MailerLive)
+const program = Effect.gen(function* () {}).pipe(Effect.provide(AppLive))`,
+                errors: [{ messageId: "provideOnDefinition" }],
+            },
+            {
+                code: `const run = () => {
+    const layer = AppLive
+    return Effect.gen(function* () {}).pipe(Effect.provide(layer))
+}`,
+                errors: [{ messageId: "provideOnDefinition" }],
+            },
+            // A `yield*` inside the module-level Layer's own construction does not count.
+            {
+                code: `const SvcLive = Layer.effect(Svc, Effect.gen(function* () {
+    const config = yield* AppConfig
+    return Svc.of({ config })
+}))
+const program = Effect.gen(function* () {}).pipe(Effect.provide(SvcLive))`,
                 errors: [{ messageId: "provideOnDefinition" }],
             },
             {
