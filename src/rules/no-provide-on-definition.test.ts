@@ -99,8 +99,17 @@ const program = Effect.gen(function* () {}).pipe(Effect.provide(SvcLive))`,
                 ),
                 errors: [{ messageId: "provideOnDefinition" }],
             },
+            // A private dependency of a Layer goes on the Layer, not on the effect that builds it.
             {
                 code: "const SvcLive = Layer.effect(Svc, Effect.gen(function* () {}).pipe(Effect.provide(DepLive)))",
+                errors: [{ messageId: "provideOnLayerConstruction", data: { layer: "DepLive" } }],
+            },
+            {
+                code: "const SvcLive = Layer.scoped(Svc)(Effect.gen(function* () {}).pipe(Effect.map(wrap), Effect.provide(DepLive)))",
+                errors: [{ messageId: "provideOnLayerConstruction", data: { layer: "DepLive" } }],
+            },
+            {
+                code: "const SvcLive = Layer.succeed(Svc, Effect.gen(function* () {}).pipe(Effect.provide(DepLive)))",
                 errors: [{ messageId: "provideOnDefinition" }],
             },
             {

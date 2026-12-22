@@ -92,15 +92,41 @@ const endsWithRunner = (call: ESTree.CallExpression) => {
     )
 }
 
-// A program handed straight to `Effect.run*` has no caller to wire it: it is being dispatched.
-const isDispatchedInline = (provide: ESTree.CallExpression) => {
+const outermostProgram = (provide: ESTree.CallExpression) => {
     let program: ESTree.Node = provide
     for (let outer = enclosingProgram(program); outer; outer = enclosingProgram(program)) {
-        if (endsWithRunner(outer)) return true
         program = outer
     }
+    return program
+}
+
+// A program handed straight to `Effect.run*` has no caller to wire it: it is being dispatched.
+const isDispatchedInline = (provide: ESTree.CallExpression) => {
+    for (let outer = enclosingProgram(provide); outer; outer = enclosingProgram(outer)) {
+        if (endsWithRunner(outer)) return true
+    }
+    const program = outermostProgram(provide)
     const { parent } = program
     return isRunnerCall(parent) && parent.arguments.some((argument) => argument === program)
+}
+
+const layerConstructors = new Set(["effect", "scoped"])
+
+// `Layer.effect(Tag, program)` and the curried `Layer.effect(Tag)(program)`: the program builds the
+// service, so a dependency provided on it lives only while the service is built.
+const buildsLayer = (provide: ESTree.CallExpression) => {
+    const program = outermostProgram(provide)
+    const { parent } = program
+    if (parent?.type !== "CallExpression") return false
+    const dataFirst = calleeOf(parent, "Layer")
+    if (dataFirst !== undefined) {
+        return layerConstructors.has(dataFirst) && parent.arguments[1] === program
+    }
+    const curried =
+        parent.callee.type === "CallExpression" ? calleeOf(parent.callee, "Layer") : undefined
+    return (
+        curried !== undefined && layerConstructors.has(curried) && parent.arguments[0] === program
+    )
 }
 
 // A program that provides its own layers can no longer be wired differently by its caller:
@@ -115,6 +141,8 @@ export const noProvideOnDefinitionRule = defineRule({
         messages: {
             provideOnDefinition:
                 "Define the program without layers and apply `Effect.provide` where it is dispatched, to a named program.",
+            provideOnLayerConstruction:
+                "Provide `{{layer}}` on the Layer, not on the effect that builds it: `Layer.effect(Tag, effect).pipe(Layer.provide({{layer}}))`, so it lives as long as the service.",
         },
         schema: [],
     },
@@ -136,7 +164,15 @@ export const noProvideOnDefinitionRule = defineRule({
                     !(value !== undefined && isRuntimeValue(value, context.sourceCode)) &&
                     !isDispatchedInline(node)
                 ) {
-                    context.report({ node, messageId: "provideOnDefinition" })
+                    if (value !== undefined && buildsLayer(node)) {
+                        context.report({
+                            node,
+                            messageId: "provideOnLayerConstruction",
+                            data: { layer: context.sourceCode.getText(value) },
+                        })
+                    } else {
+                        context.report({ node, messageId: "provideOnDefinition" })
+                    }
                 }
             },
         }
